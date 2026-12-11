@@ -149,6 +149,19 @@
 	size = <0x0 0x1800000>;
 };
 
+/*
+ * The framebuffer ABL shows its logo from, as in the stock DTB. 6.12's
+ * lahaina tree has no splash_region (yupik's has); without it ABL logs
+ * "Could not get splash memory region node" and the kernel hands the
+ * memory out while the display is still scanning it.
+ */
+&reserved_memory {
+	splash_memory: splash_region {
+		reg = <0x0 0xea600000 0x0 0x2300000>;
+		label = "cont_splash_region";
+	};
+};
+
 /* ABL leaves the DSI PLL's dynamic refresh data here on vili */
 &dfps_data_memory {
 	reg = <0x0 0xec900000 0x0 0x100000>;
