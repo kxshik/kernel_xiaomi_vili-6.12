@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: BSD-3-Clause
+/*
+ * Xiaomi 11T Pro (vili)
+ *
+ * Starts from Qualcomm's Lahaina MTP board, which the 5.4 vili device tree
+ * was also built on. Laid out as redwood's redwood-overlay.dtso
+ * (suvojeet-sengupta), which several of the 6.12 fixes below come from.
+ */
+
+/dts-v1/;
+/plugin/;
+
+#include "lahaina-mtp.dtsi"
+
+#include "display/vili-sde-pinctrl.dtsi"
+#include "display/vili-sde.dtsi"
+#include "display/vili-sde-display.dtsi"
+
+#include <dt-bindings/clock/qcom,gpucc-sm8350.h>
+#include <dt-bindings/clock/qcom,aop-qmp.h>
+#include "gpu/lahaina-v2-gpu.dtsi"
+#include "gpu/lahaina-v2-gpu-pwrlevels.dtsi"
+
+/ {
+	model = "Xiaomi vili (SM8350)";
+	compatible = "xiaomi,vili", "qcom,lahaina-mtp", "qcom,lahaina", "qcom,mtp";
+	/* both as in the stock dtbo entry ABL picks for vili */
+	qcom,board-id = <0x10008 0>;
+	xiaomi,board-id = <8 0>;
+};
+
+/*
+ * pstore. Neither stock nor the 5.4 kernel has a ramoops node (ABL's
+ * ramoops_memreserve=4M is for a 5.4 feature 6.12 doesn't have), so this
+ * is a guess: redwood's address, which lies in plain RAM on vili too (none
+ * of the regions below come near it). Whether it survives a warm reset is
+ * the first thing to check on the phone.
+ */
+&reserved_memory {
+	ramoops@b0000000 {
+		compatible = "ramoops";
+		reg = <0x0 0xb0000000 0x0 0x400000>;
+		record-size = <0x40000>;
+		console-size = <0x100000>;
+		pmsg-size = <0x100000>;
+		mem-type = <2>;
+	};
+};
+
+/*
+ * Give Android back the memory 6.12 sets aside for things vili's firmware
+ * doesn't run, as redwood does. The stock vili DTB has these nodes with
+ * no reg, so none of it is reserved there: the trusted VM and its neuron
+ * and qrtr channels (120 MB) and the ramdump table (ramdump is off).
+ * Unlike yupik, lahaina has no qcom_ramoops of its own to disable.
+ */
+&{/soc/qcom,trustedvm@d0800000} {
+	status = "disabled";
+};
+
+&{/soc/qcom,guestvm_loader} {
+	status = "disabled";
+};
+
+&{/soc/qcom,svm_neuron_block} {
+	status = "disabled";
+};
+
+&{/soc/qrtr-haven} {
+	status = "disabled";
+};
+
+&{/soc/mem_dump} {
+	status = "disabled";
+};
+
+&{/reserved-memory/pil_trustedvm_region@d0800000} {
+	status = "disabled";
+};
+
+&{/reserved-memory/neuron_block@0} {
+	status = "disabled";
+};
+
+&{/reserved-memory/neuron_block@1} {
+	status = "disabled";
+};
+
+&{/reserved-memory/qrtr-shmem} {
+	status = "disabled";
+};
+
+&dump_mem {
+	status = "disabled";
+};
+
+/*
+ * vili's firmware uses the older Lahaina memory map, the one its stock DTB
+ * describes; 6.12 has Qualcomm's later one. All values below are from the
+ * stock DTB (vendor_boot dtb, lahaina-v2.1). Left as they are, 6.12 would
+ * put the SLPI, CDSP, IPA, GPU, SPSS and modem images where the firmware
+ * doesn't load them, and video inside the modem's region.
+ */
+&xbl_aop_mem {
+	reg = <0x0 0x80600000 0x0 0x260000>;
+};
+
+&pil_video_mem {
+	reg = <0x0 0x85700000 0x0 0x500000>;
+};
+
+&pil_adsp_mem {
+	reg = <0x0 0x86100000 0x0 0x3900000>;
+};
+
+&pil_slpi_mem {
+	reg = <0x0 0x89a00000 0x0 0x2f00000>;
+};
+
+&pil_cdsp_mem {
+	reg = <0x0 0x8c900000 0x0 0x1e00000>;
+};
+
+&pil_ipa_fw_mem {
+	reg = <0x0 0x8e700000 0x0 0x10000>;
+};
+
+&pil_ipa_gsi_mem {
+	reg = <0x0 0x8e710000 0x0 0xa000>;
+};
+
+&pil_gpu_mem {
+	reg = <0x0 0x8e71a000 0x0 0x2000>;
+};
+
+&pil_spss_mem {
+	reg = <0x0 0x8e800000 0x0 0x100000>;
+};
+
+&pil_modem_mem {
+	reg = <0x0 0x8f000000 0x0 0x10000000>;
+};
+
+&removed_mem {
+	reg = <0x0 0xd8800000 0x0 0xa000000>;
+};
+
+&qseecom_mem {
+	size = <0x0 0x1800000>;
+};
+
+/* ABL leaves the DSI PLL's dynamic refresh data here on vili */
+&dfps_data_memory {
+	reg = <0x0 0xec900000 0x0 0x100000>;
+};
+
+/*
+ * Not in the stock DTB, and 6.12's address falls inside vili's SLPI
+ * region; so does its secure heap's
+ */
+&spu_tz_shared_mem {
+	status = "disabled";
+};
+
+&{/soc/qcom,dma-heaps/qcom,secure_sp_tz} {
+	status = "disabled";
+};
+
+/* The IOMMU self test is for debugging only */
+&{/soc/iommu_test_device} {
+	status = "disabled";
+};
+
+/*
+ * vili has no SD card slot, and one USB port, on usb0: stock disables
+ * sdhc_2 and usb1, and the MTP's GPIO extcon for usb1 would claim GPIO 51
+ */
+&sdhc_2 {
+	status = "disabled";
+};
+
+&usb1 {
+	status = "disabled";
+};
+
+&extcon_usb1 {
+	status = "disabled";
+};
+
+/*
+ * No serial console, as on redwood: at 115200 baud each kernel warning
+ * holds the console lock long enough to drop display frames. pstore keeps
+ * the console log.
+ */
+&qupv3_se3_2uart {
+	status = "disabled";
+};
+
+/* The display RSC finds its RPMh controller through this (redwood) */
+&disp_rsc_drv0 {
+	sde_rsc_rpmh {
+		compatible = "qcom,sde-rsc-rpmh";
+		cell-index = <0>;
+	};
+};

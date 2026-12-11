@@ -591,6 +591,7 @@ _platform_map = {
             {"name": "lahaina-qrd-hsp-pro-overlay.dtbo"},
             {"name": "lahaina-mtp-v2-overlay.dtbo"},
             {"name": "lahaina-mtp-v2.1-overlay.dtbo"},
+            {"name": "vili-overlay.dtbo"},
             {"name": "lahainap-hhg-hsp-pro-overlay.dtbo"},
             {"name": "lahainap-mtp-overlay.dtbo"},
             {"name": "lahainap-atp-overlay.dtbo"},
